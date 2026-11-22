@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Reglas de Colección de Usuarios y Negocios
+    match /usuarios/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /negocios/{negocioId} {
+      // Permitir lectura a usuarios autenticados o para validación de cocina
+      allow read: if true;
+      allow write: if request.auth != null;
+
+      // Subcolección de Productos
+      match /productos/{productoId} {
+        allow read: if true;
+        allow write: if request.auth != null;
+      }
+
+      // Subcolección de Modificadores
+      match /modificadores/{modificadorId} {
+        allow read: if true;
+        allow write: if request.auth != null;
+      }
+
+      // Subcolección de Órdenes (Sincronización POS - KDS)
+      match /ordenes/{ordenId} {
+        allow read: if true;
+        allow write: if true;
+      }
+
+      // Subcolección de Metadatos (Folio Consecutivo Diario #001)
+      match /metadatos/{metaId} {
+        allow read, write: if true;
+      }
+    }
+  }
+}
