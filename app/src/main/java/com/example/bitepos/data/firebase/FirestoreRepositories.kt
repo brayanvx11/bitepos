@@ -192,7 +192,7 @@ class FirestoreAuthRepository(
             val query = codigoONegocioId.trim()
             val pinTrim = pin.trim()
 
-            // 1. Intentar buscar directamente por Document ID
+            // Buscar documento del negocio (por Document ID, por campo 'id' o por 'nombre')
             val docById = try {
                 firestore.collection("negocios").document(query).get().await()
             } catch (e: Exception) {
@@ -202,7 +202,6 @@ class FirestoreAuthRepository(
             val doc = if (docById != null && docById.exists() && docById.getString("cocinaPin") == pinTrim) {
                 docById
             } else {
-                // 2. Buscar por campo "id"
                 val snapById = firestore.collection("negocios")
                     .whereEqualTo("id", query)
                     .limit(1)
@@ -212,7 +211,6 @@ class FirestoreAuthRepository(
                 if (foundById != null && foundById.getString("cocinaPin") == pinTrim) {
                     foundById
                 } else {
-                    // 3. Buscar por campo "nombre"
                     val snapByName = firestore.collection("negocios")
                         .whereEqualTo("nombre", query)
                         .limit(1)
@@ -230,15 +228,6 @@ class FirestoreAuthRepository(
             if (doc != null) {
                 val negocioId = doc.getString("id") ?: doc.id
                 val nombreNegocio = doc.getString("nombre") ?: "Cocina"
-
-                // Si no hay usuario autenticado, intentar sesión anónima para cumplir con reglas de seguridad
-                try {
-                    if (auth.currentUser == null) {
-                        auth.signInAnonymously().await()
-                    }
-                } catch (_: Exception) {
-                    // Continuar si auth anónima no está habilitada
-                }
 
                 val session = UserSession(
                     userId = "cocina_$negocioId",
