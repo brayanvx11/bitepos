@@ -3,7 +3,9 @@ package com.example.bitepos.ui.screens.admin.menu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bitepos.data.model.Modificador
@@ -67,6 +70,7 @@ import com.example.bitepos.data.model.Producto
 import com.example.bitepos.ui.theme.BurgerOrange
 import com.example.bitepos.ui.theme.KitchenGreen
 import com.example.bitepos.ui.theme.KitchenRed
+import com.example.bitepos.ui.theme.TextPrimary
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -100,42 +104,95 @@ fun AdminMenuScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Gestión del Menú y Modificadores",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp
-                    )
-                    Text(
-                        text = "${productos.size} productos registrados",
-                        color = Color.Gray,
-                        fontSize = 13.sp
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { viewModel.abrirDialogoModificador() },
-                        shape = RoundedCornerShape(8.dp)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val isCompact = maxWidth < 600.dp
+                if (isCompact) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("+ Modificador", fontSize = 13.sp)
+                        Column {
+                            Text(
+                                text = "Gestión del Menú y Modificadores",
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 18.sp
+                            )
+                            Text(
+                                text = "${productos.size} productos registrados",
+                                color = Color.Gray,
+                                fontSize = 13.sp
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.abrirDialogoModificador() },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Modificador", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+
+                            Button(
+                                onClick = { viewModel.nuevoProducto() },
+                                colors = ButtonDefaults.buttonColors(containerColor = BurgerOrange, contentColor = Color.White),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Nuevo Producto", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
-
-                    Button(
-                        onClick = { viewModel.nuevoProducto() },
-                        colors = ButtonDefaults.buttonColors(containerColor = BurgerOrange),
-                        shape = RoundedCornerShape(8.dp)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Nuevo Producto", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Column {
+                            Text(
+                                text = "Gestión del Menú y Modificadores",
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 20.sp
+                            )
+                            Text(
+                                text = "${productos.size} productos registrados",
+                                color = Color.Gray,
+                                fontSize = 13.sp
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { viewModel.abrirDialogoModificador() },
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("+ Modificador", fontSize = 13.sp)
+                            }
+
+                            Button(
+                                onClick = { viewModel.nuevoProducto() },
+                                colors = ButtonDefaults.buttonColors(containerColor = BurgerOrange, contentColor = Color.White),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Nuevo Producto", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -163,8 +220,12 @@ fun AdminMenuScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = prod.nombre,
+                                        color = TextPrimary,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
+                                        fontSize = 16.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Box(

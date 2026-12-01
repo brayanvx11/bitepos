@@ -11,9 +11,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+import java.util.Calendar
+
 enum class FiltroFechaTipo {
     HOY,
+    AYER,
     ULTIMOS_7_DIAS,
+    ESTE_MES,
     RANGO_PERSONALIZADO
 }
 
@@ -28,17 +32,38 @@ class ReportesViewModel(
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
 
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+
     private val _filtroSeleccionado = MutableStateFlow(FiltroFechaTipo.HOY)
     val filtroSeleccionado: StateFlow<FiltroFechaTipo> = _filtroSeleccionado.asStateFlow()
 
+    private val _rangoFechas = MutableStateFlow(Pair(DateUtils.getInicioDelDia(), DateUtils.getFinDelDia()))
+    val rangoFechas: StateFlow<Pair<Long, Long>> = _rangoFechas.asStateFlow()
+
+    private val _busquedaOrden = MutableStateFlow("")
+    val busquedaOrden: StateFlow<String> = _busquedaOrden.asStateFlow()
+
     init {
         cargarReporteHoy()
+    }
+
+    fun actualizarBusqueda(query: String) {
+        _busquedaOrden.value = query
     }
 
     fun cargarReporteHoy() {
         _filtroSeleccionado.value = FiltroFechaTipo.HOY
         val inicio = DateUtils.getInicioDelDia()
         val fin = DateUtils.getFinDelDia()
+        ejecutarConsulta(inicio, fin)
+    }
+
+    fun cargarAyer() {
+        _filtroSeleccionado.value = FiltroFechaTipo.AYER
+        val ayer = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
+        val inicio = DateUtils.getInicioDelDia(ayer)
+        val fin = DateUtils.getFinDelDia(ayer)
         ejecutarConsulta(inicio, fin)
     }
 
@@ -49,17 +74,38 @@ class ReportesViewModel(
         ejecutarConsulta(inicio, fin)
     }
 
+    fun cargarEsteMes() {
+        _filtroSeleccionado.value = FiltroFechaTipo.ESTE_MES
+        val calInicio = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        val inicio = DateUtils.getInicioDelDia(calInicio.timeInMillis)
+        val fin = DateUtils.getFinDelDia()
+        ejecutarConsulta(inicio, fin)
+    }
+
     fun cargarRangoPersonalizado(inicio: Long, fin: Long) {
         _filtroSeleccionado.value = FiltroFechaTipo.RANGO_PERSONALIZADO
-        ejecutarConsulta(DateUtils.getInicioDelDia(inicio), DateUtils.getFinDelDia(fin))
+        val inicioNormalizado = DateUtils.getInicioDelDia(minOf(inicio, fin))
+        val finNormalizado = DateUtils.getFinDelDia(maxOf(inicio, fin))
+        ejecutarConsulta(inicioNormalizado, finNormalizado)
+    }
+
+    fun recargar() {
+        val (inicio, fin) = _rangoFechas.value
+        ejecutarConsulta(inicio, fin)
     }
 
     private fun ejecutarConsulta(inicio: Long, fin: Long) {
+        _rangoFechas.value = Pair(inicio, fin)
         _cargando.value = true
+        _error.value = null
         viewModelScope.launch {
             val res = reporteRepository.generarReporte(negocioId, inicio, fin)
             res.onSuccess {
                 _reporte.value = it
+            }.onFailure { e ->
+                _error.value = e.message ?: "Error al generar el reporte"
             }
             _cargando.value = false
         }

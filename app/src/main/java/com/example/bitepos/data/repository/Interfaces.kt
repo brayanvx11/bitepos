@@ -31,6 +31,7 @@ interface MenuRepository {
 
 interface OrdenRepository {
     fun getOrdenesActivas(negocioId: String): Flow<List<Orden>>
+    fun getProximoFolio(negocioId: String): Flow<Int>
     suspend fun crearOrden(orden: Orden): Result<Orden>
     suspend fun marcarOrdenEntregada(negocioId: String, ordenId: String): Result<Unit>
     suspend fun cancelarOrden(negocioId: String, ordenId: String, motivo: String): Result<Unit>

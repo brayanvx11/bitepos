@@ -3,7 +3,9 @@ package com.example.bitepos.ui.screens.admin.ordenes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +53,7 @@ import com.example.bitepos.ui.components.TimerBadge
 import com.example.bitepos.ui.components.TipoConsumoBadge
 import com.example.bitepos.ui.theme.KitchenGreen
 import com.example.bitepos.ui.theme.KitchenRed
+import com.example.bitepos.ui.theme.TextPrimary
 import com.example.bitepos.util.DateUtils
 import java.text.NumberFormat
 import java.util.Locale
@@ -91,6 +94,7 @@ fun AdminOrdenesScreen(
                 Column {
                     Text(
                         text = "Monitoreo y Entrega de Órdenes",
+                        color = TextPrimary,
                         fontWeight = FontWeight.Black,
                         fontSize = 20.sp
                     )
@@ -138,11 +142,15 @@ fun AdminOrdenesScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        FolioBadge(folio = orden.folioDiario, fontSize = 20)
-                                        Spacer(modifier = Modifier.width(10.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        FolioBadge(folio = orden.folioDiario, fontSize = 18)
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         TipoConsumoBadge(tipo = orden.tipoConsumo)
                                     }
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     TimerBadge(timestampCobro = orden.timestampCobro)
                                 }
 
@@ -159,6 +167,7 @@ fun AdminOrdenesScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "${item.cantidad}x ${item.nombreProductoSnapshot}",
+                                                color = TextPrimary,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp
                                             )
@@ -190,35 +199,82 @@ fun AdminOrdenesScreen(
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
 
                                 // Footer: Total, Método de pago, Botón Entregar (RF12) y Botón Cancelar (RF15)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column {
-                                        Text("Total: ${currencyFormat.format(orden.total)}", fontWeight = FontWeight.Black, fontSize = 16.sp)
-                                        Text("Pago: ${orden.metodoPago.label}", fontSize = 12.sp, color = Color.Gray)
-                                    }
-
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedButton(
-                                            onClick = { viewModel.prepararCancelacion(orden) },
-                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = KitchenRed),
-                                            shape = RoundedCornerShape(8.dp)
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val isCompactCard = maxWidth < 460.dp
+                                    if (isCompactCard) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Cancelar", fontSize = 13.sp)
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text("Total: ${currencyFormat.format(orden.total)}", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                                                Text("Pago: ${orden.metodoPago.label}", fontSize = 12.sp, color = Color.Gray)
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = { viewModel.prepararCancelacion(orden) },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KitchenRed),
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text("Cancelar", fontSize = 13.sp, maxLines = 1)
+                                                }
+
+                                                Button(
+                                                    onClick = { viewModel.marcarEntregada(orden.id) },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = KitchenGreen, contentColor = Color.White),
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier.weight(1.3f)
+                                                ) {
+                                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text("Marcar Entregada", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                                                }
+                                            }
                                         }
-
-                                        Button(
-                                            onClick = { viewModel.marcarEntregada(orden.id) },
-                                            colors = ButtonDefaults.buttonColors(containerColor = KitchenGreen),
-                                            shape = RoundedCornerShape(8.dp)
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Marcar Entregada", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Column {
+                                                Text("Total: ${currencyFormat.format(orden.total)}", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                                                Text("Pago: ${orden.metodoPago.label}", fontSize = 12.sp, color = Color.Gray)
+                                            }
+
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(
+                                                    onClick = { viewModel.prepararCancelacion(orden) },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KitchenRed),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text("Cancelar", fontSize = 13.sp)
+                                                }
+
+                                                Button(
+                                                    onClick = { viewModel.marcarEntregada(orden.id) },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = KitchenGreen, contentColor = Color.White),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text("Marcar Entregada", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                                }
+                                            }
                                         }
                                     }
                                 }

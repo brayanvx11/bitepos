@@ -402,6 +402,33 @@ class FirestoreOrdenRepository(
         awaitClose { listener?.remove() }
     }
 
+    override fun getProximoFolio(negocioId: String): Flow<Int> = callbackFlow {
+        if (negocioId.isBlank()) {
+            trySend(1)
+            close()
+            return@callbackFlow
+        }
+        val hoyStr = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+        val listener = try {
+            firestore.collection("negocios").document(negocioId)
+                .collection("metadatos").document("folio_diario")
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        trySend(1)
+                        return@addSnapshotListener
+                    }
+                    val fechaGuardada = snapshot?.getString("fecha") ?: ""
+                    val ultimoFolio = snapshot?.getLong("ultimoFolio") ?: 0L
+                    val proximo = if (fechaGuardada == hoyStr) (ultimoFolio + 1).toInt() else 1
+                    trySend(proximo)
+                }
+        } catch (e: Exception) {
+            trySend(1)
+            null
+        }
+        awaitClose { listener?.remove() }
+    }
+
     override suspend fun crearOrden(orden: Orden): Result<Orden> {
         return try {
             val negocioRef = firestore.collection("negocios").document(orden.negocioId)

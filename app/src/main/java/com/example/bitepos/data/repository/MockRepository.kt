@@ -30,6 +30,7 @@ class MockRepository : AuthRepository, MenuRepository, OrdenRepository, ReporteR
     private val ordenesFlow = MutableStateFlow<List<Orden>>(emptyList())
 
     private var folioCounter = 1
+    private val proximoFolioFlow = MutableStateFlow(1)
 
     init {
         // Datos de demostración iniciales
@@ -156,6 +157,7 @@ class MockRepository : AuthRepository, MenuRepository, OrdenRepository, ReporteR
             timestampCobro = System.currentTimeMillis() - (4 * 60 * 1000) // Hace 4 minutos
         )
         ordenesFlow.value = listOf(ordenDemo)
+        proximoFolioFlow.value = folioCounter
 
         // Sesión por defecto iniciada para facilitar pruebas directas
         _currentSession.value = UserSession(
@@ -294,6 +296,10 @@ class MockRepository : AuthRepository, MenuRepository, OrdenRepository, ReporteR
         }
     }
 
+    override fun getProximoFolio(negocioId: String): Flow<Int> {
+        return proximoFolioFlow.asStateFlow()
+    }
+
     override suspend fun crearOrden(orden: Orden): Result<Orden> {
         val nuevaOrden = orden.copy(
             id = if (orden.id.isBlank()) UUID.randomUUID().toString() else orden.id,
@@ -301,6 +307,7 @@ class MockRepository : AuthRepository, MenuRepository, OrdenRepository, ReporteR
             estado = EstadoOrden.ACTIVA,
             timestampCobro = System.currentTimeMillis()
         )
+        proximoFolioFlow.value = folioCounter
         val current = ordenesFlow.value.toMutableList()
         current.add(nuevaOrden)
         ordenesFlow.value = current

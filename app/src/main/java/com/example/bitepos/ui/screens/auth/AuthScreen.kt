@@ -3,7 +3,9 @@ package com.example.bitepos.ui.screens.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +34,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -51,13 +55,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bitepos.data.model.Rol
 import com.example.bitepos.data.model.UserSession
 import com.example.bitepos.ui.theme.BurgerOrange
 import com.example.bitepos.ui.theme.BurgerOrangeDark
+import com.example.bitepos.ui.theme.CardBorder
 import com.example.bitepos.ui.theme.CharcoalDark
+import com.example.bitepos.ui.theme.TextPrimary
+import com.example.bitepos.ui.theme.TextSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,17 +95,33 @@ fun AuthScreen(
         onLoginSuccess((uiState as AuthUiState.Success).session)
     }
 
-    Box(
+    val authTextFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = TextPrimary,
+        unfocusedTextColor = TextPrimary,
+        focusedLabelColor = BurgerOrange,
+        unfocusedLabelColor = TextSecondary,
+        focusedLeadingIconColor = BurgerOrange,
+        unfocusedLeadingIconColor = TextSecondary,
+        cursorColor = BurgerOrange,
+        focusedBorderColor = BurgerOrange,
+        unfocusedBorderColor = CardBorder
+    )
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(CharcoalDark),
         contentAlignment = Alignment.Center
     ) {
+        val isCompact = maxWidth < 600.dp
+        val outerPadding = if (isCompact) 16.dp else 24.dp
+        val cardPadding = if (isCompact) 16.dp else 24.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(outerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -140,13 +164,13 @@ fun AuthScreen(
             // Card Principal
             Card(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .width(420.dp),
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp)
+                    modifier = Modifier.padding(cardPadding)
                 ) {
                     // Pestañas Login vs Registro
                     PrimaryTabRow(
@@ -157,12 +181,30 @@ fun AuthScreen(
                         Tab(
                             selected = selectedTab == 0,
                             onClick = { selectedTab = 0 },
-                            text = { Text("Iniciar Sesión", fontWeight = FontWeight.Bold) }
+                            selectedContentColor = BurgerOrange,
+                            unselectedContentColor = TextSecondary,
+                            text = {
+                                Text(
+                                    "Iniciar Sesión",
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                         Tab(
                             selected = selectedTab == 1,
                             onClick = { selectedTab = 1 },
-                            text = { Text("Registrar Negocio", fontWeight = FontWeight.Bold) }
+                            selectedContentColor = BurgerOrange,
+                            unselectedContentColor = TextSecondary,
+                            text = {
+                                Text(
+                                    "Registrar Negocio",
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                     }
 
@@ -184,12 +226,13 @@ fun AuthScreen(
                                     containerColor = if (loginRol == Rol.ADMIN) BurgerOrange else Color.Transparent,
                                     contentColor = if (loginRol == Rol.ADMIN) Color.White else Color.DarkGray
                                 ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                 shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.Store, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Caja (Admin)", fontSize = 13.sp)
+                                Text("Caja (Admin)", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(modifier = Modifier.width(4.dp))
                             Button(
@@ -198,12 +241,13 @@ fun AuthScreen(
                                     containerColor = if (loginRol == Rol.COCINERO) BurgerOrange else Color.Transparent,
                                     contentColor = if (loginRol == Rol.COCINERO) Color.White else Color.DarkGray
                                 ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                 shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Cocina (KDS)", fontSize = 13.sp)
+                                Text("Cocina (KDS)", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -216,6 +260,7 @@ fun AuthScreen(
                                 onValueChange = { adminEmail = it },
                                 label = { Text("Correo de Administrador") },
                                 leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
+                                colors = authTextFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
@@ -226,6 +271,7 @@ fun AuthScreen(
                                 onValueChange = { adminPassword = it },
                                 label = { Text("Contraseña") },
                                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                colors = authTextFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
@@ -237,7 +283,10 @@ fun AuthScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = BurgerOrange),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BurgerOrange,
+                                    contentColor = Color.White
+                                ),
                                 shape = RoundedCornerShape(8.dp),
                                 enabled = uiState !is AuthUiState.Loading
                             ) {
@@ -254,6 +303,7 @@ fun AuthScreen(
                                 onValueChange = { cocinaNegocioId = it },
                                 label = { Text("Nombre o ID del Negocio") },
                                 leadingIcon = { Icon(Icons.Default.Store, contentDescription = null) },
+                                colors = authTextFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true
                             )
@@ -263,6 +313,7 @@ fun AuthScreen(
                                 onValueChange = { cocinaPin = it },
                                 label = { Text("PIN de Cocina (ej. 1234)") },
                                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                colors = authTextFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -274,7 +325,10 @@ fun AuthScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = BurgerOrangeDark),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BurgerOrangeDark,
+                                    contentColor = Color.White
+                                ),
                                 shape = RoundedCornerShape(8.dp),
                                 enabled = uiState !is AuthUiState.Loading
                             ) {
@@ -290,7 +344,7 @@ fun AuthScreen(
                         Text(
                             text = "Da de alta tu establecimiento para generar tu espacio multi-tenant aislado y credenciales de acceso.",
                             fontSize = 12.sp,
-                            color = Color.Gray
+                            color = TextSecondary
                         )
                         Spacer(modifier = Modifier.height(14.dp))
                         OutlinedTextField(
@@ -298,6 +352,7 @@ fun AuthScreen(
                             onValueChange = { regNombreNegocio = it },
                             label = { Text("Nombre del Negocio (ej. Smash Burgers)") },
                             leadingIcon = { Icon(Icons.Default.Fastfood, contentDescription = null) },
+                            colors = authTextFieldColors,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
@@ -307,6 +362,7 @@ fun AuthScreen(
                             onValueChange = { regAdminEmail = it },
                             label = { Text("Correo del Administrador") },
                             leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
+                            colors = authTextFieldColors,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
@@ -317,6 +373,7 @@ fun AuthScreen(
                             onValueChange = { regAdminPassword = it },
                             label = { Text("Contraseña de Admin (mínimo 6 car.)") },
                             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                            colors = authTextFieldColors,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
@@ -328,6 +385,7 @@ fun AuthScreen(
                             onValueChange = { regCocinaPin = it },
                             label = { Text("PIN para Pantalla de Cocina (4 dígitos)") },
                             leadingIcon = { Icon(Icons.Default.Restaurant, contentDescription = null) },
+                            colors = authTextFieldColors,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
@@ -345,7 +403,10 @@ fun AuthScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = BurgerOrange),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BurgerOrange,
+                                contentColor = Color.White
+                            ),
                             shape = RoundedCornerShape(8.dp),
                             enabled = uiState !is AuthUiState.Loading
                         ) {

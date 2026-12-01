@@ -46,6 +46,9 @@ class PosViewModel(
     val modificadores: StateFlow<List<Modificador>> = menuRepository.getModificadores(negocioId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val proximoFolio: StateFlow<Int> = ordenRepository.getProximoFolio(negocioId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
+
     val totalCarrito: Double
         get() = _uiState.value.carrito.sumOf { it.subtotal }
 
