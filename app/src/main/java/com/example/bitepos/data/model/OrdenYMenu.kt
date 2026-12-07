@@ -48,20 +48,29 @@ data class Orden(
     val metodoPago: MetodoPago = MetodoPago.EFECTIVO,
     val estado: EstadoOrden = EstadoOrden.ACTIVA,
     val timestampCobro: Long = System.currentTimeMillis(),
+    val timestampEntrega: Long? = null,
     val motivoCancelacion: String? = null
 ) {
     val folioFormateado: String
         get() = "#%03d".format(folioDiario)
+
+    val duracionPreparacionMs: Long?
+        get() = timestampEntrega?.let { (it - timestampCobro).coerceAtLeast(0L) }
 }
 
 data class ReporteVentas(
     val fechaInicio: Long = 0L,
     val fechaFin: Long = 0L,
+    val horaInicio: Int? = null,
+    val horaFin: Int? = null,
     val totalVentas: Double = 0.0,
     val totalOrdenes: Int = 0,
     val ventasEfectivo: Double = 0.0,
     val ventasTransferencia: Double = 0.0,
     val ventasTarjeta: Double = 0.0,
+    val tiempoPromedioMs: Long? = null,
+    val ordenesConTiempoCount: Int = 0,
+    val ordenesEnMetaCount: Int = 0,
     val productoMasVendido: Pair<String, Int>? = null,
     val productoMenosVendido: Pair<String, Int>? = null,
     val ordenesValidas: List<Orden> = emptyList(),

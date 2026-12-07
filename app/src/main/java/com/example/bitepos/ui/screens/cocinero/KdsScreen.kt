@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bitepos.data.model.Orden
 import com.example.bitepos.data.model.TipoConsumo
+import com.example.bitepos.ui.components.TiempoPromedioMetaBox
 import com.example.bitepos.ui.components.TimerBadge
 import com.example.bitepos.ui.theme.BurgerOrange
 import com.example.bitepos.ui.theme.CharcoalDark
@@ -53,6 +54,7 @@ fun KdsScreen(
     modifier: Modifier = Modifier
 ) {
     val ordenes by viewModel.ordenesCocina.collectAsState()
+    val ordenesDelDia by viewModel.ordenesDelDia.collectAsState()
 
     // RFN02: Modo Kiosco / Keep Screen On vía View nativa de Compose (100% seguro)
     val currentView = LocalView.current
@@ -124,19 +126,33 @@ fun KdsScreen(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (ordenes.isNotEmpty()) BurgerOrange else Color(0xFF2E7D32))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "${ordenes.size} ÓRDENES ACTIVAS",
-                            color = Color.White,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 14.sp
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (ordenes.isNotEmpty()) BurgerOrange else Color(0xFF2E7D32))
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${ordenes.size} ACTIVAS",
+                                color = Color.White,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        TiempoPromedioMetaBox(
+                            ordenesDelDia = ordenesDelDia,
+                            darkBackground = true,
+                            compact = true,
+                            modifier = Modifier.weight(1.25f)
                         )
                     }
                 }
@@ -182,11 +198,17 @@ fun KdsScreen(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        TiempoPromedioMetaBox(
+                            ordenesDelDia = ordenesDelDia,
+                            darkBackground = true,
+                            compact = false
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(if (ordenes.isNotEmpty()) BurgerOrange else Color(0xFF2E7D32))
-                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(
                                 text = "${ordenes.size} ÓRDENES ACTIVAS",

@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bitepos.data.model.Orden
 import com.example.bitepos.ui.components.FolioBadge
+import com.example.bitepos.ui.components.TiempoPromedioMetaBox
 import com.example.bitepos.ui.components.TimerBadge
 import com.example.bitepos.ui.components.TipoConsumoBadge
 import com.example.bitepos.ui.theme.KitchenGreen
@@ -64,6 +65,7 @@ fun AdminOrdenesScreen(
     modifier: Modifier = Modifier
 ) {
     val ordenesActivas by viewModel.ordenesActivas.collectAsState()
+    val ordenesDelDia by viewModel.ordenesDelDia.collectAsState()
     val ordenPorCancelar by viewModel.ordenPorCancelar.collectAsState()
     val mensaje by viewModel.mensaje.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -76,32 +78,67 @@ fun AdminOrdenesScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFFF5F5F7))
     ) {
+        val isCompact = maxWidth < 600.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Monitoreo y Entrega de Órdenes",
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp
+            if (isCompact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = "Monitoreo y Entrega de Órdenes",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 20.sp
+                        )
+                        Text(
+                            text = "${ordenesActivas.size} órdenes activas en preparación",
+                            color = Color.Gray,
+                            fontSize = 13.sp
+                        )
+                    }
+                    TiempoPromedioMetaBox(
+                        ordenesDelDia = ordenesDelDia,
+                        darkBackground = false,
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        text = "${ordenesActivas.size} órdenes activas en preparación",
-                        color = Color.Gray,
-                        fontSize = 13.sp
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Monitoreo y Entrega de Órdenes",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 20.sp
+                        )
+                        Text(
+                            text = "${ordenesActivas.size} órdenes activas en preparación",
+                            color = Color.Gray,
+                            fontSize = 13.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    TiempoPromedioMetaBox(
+                        ordenesDelDia = ordenesDelDia,
+                        darkBackground = false,
+                        compact = false
                     )
                 }
             }

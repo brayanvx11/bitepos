@@ -28,4 +28,15 @@ class KdsViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     }
+
+    val ordenesDelDia: StateFlow<List<Orden>> = if (negocioId.isBlank()) {
+        MutableStateFlow(emptyList())
+    } else {
+        ordenRepository.getOrdenesDelDia(negocioId)
+            .catch { e ->
+                android.util.Log.e("KdsViewModel", "Error en flujo del día: ${e.message}", e)
+                emit(emptyList())
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 }

@@ -3,8 +3,12 @@ package com.example.bitepos.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,8 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bitepos.data.model.EstadoOrden
+import com.example.bitepos.data.model.Orden
 import com.example.bitepos.data.model.TipoConsumo
 import com.example.bitepos.ui.theme.BurgerOrange
 import com.example.bitepos.ui.theme.KitchenGreen
@@ -43,6 +50,7 @@ import com.example.bitepos.ui.theme.KitchenRedLight
 import com.example.bitepos.ui.theme.KitchenYellow
 import com.example.bitepos.ui.theme.KitchenYellowLight
 import com.example.bitepos.util.DateUtils
+import com.example.bitepos.util.OrderMetricsHelper
 import kotlinx.coroutines.delay
 
 @Composable
@@ -192,5 +200,122 @@ fun TimerBadge(
             fontSize = if (largeFormat) 20.sp else 13.sp,
             fontWeight = FontWeight.Black
         )
+    }
+}
+
+@Composable
+fun TiempoPromedioMetaBox(
+    ordenesDelDia: List<Orden>,
+    darkBackground: Boolean = false,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val hayActivas = remember(ordenesDelDia) {
+        ordenesDelDia.any { it.estado == EstadoOrden.ACTIVA }
+    }
+    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(hayActivas) {
+        currentTime = System.currentTimeMillis()
+        while (hayActivas) {
+            delay(1000L)
+            currentTime = System.currentTimeMillis()
+        }
+    }
+
+    val promedioMs = remember(ordenesDelDia, currentTime) {
+        OrderMetricsHelper.calcularTiempoPromedioActualMs(ordenesDelDia, currentTime)
+    }
+
+    val enMeta = promedioMs == null || promedioMs <= OrderMetricsHelper.META_TIEMPO_ORDEN_MS
+    val promedioTexto = promedioMs?.let { DateUtils.formatDuracion(it) } ?: "--:--"
+
+    val (bgColor, borderColor, accentColor, labelColor) = when {
+        darkBackground && promedioMs == null -> listOf(
+            Color(0xFF232328),
+            Color(0xFF3A3A42),
+            Color.LightGray,
+            Color(0xFFB0B0B8)
+        )
+        darkBackground && enMeta -> listOf(
+            Color(0xFF1B3B24),
+            KitchenGreen,
+            Color(0xFF81C784),
+            Color(0xFFC8E6C9)
+        )
+        darkBackground -> listOf(
+            Color(0xFF421C1C),
+            KitchenRed,
+            Color(0xFFEF9A9A),
+            Color(0xFFFFCDD2)
+        )
+        promedioMs == null -> listOf(
+            Color(0xFFF3F4F6),
+            Color(0xFFE0E0E0),
+            Color(0xFF616161),
+            Color(0xFF757575)
+        )
+        enMeta -> listOf(
+            KitchenGreenLight,
+            KitchenGreen.copy(alpha = 0.5f),
+            KitchenGreen,
+            Color(0xFF2E7D32)
+        )
+        else -> listOf(
+            KitchenRedLight,
+            KitchenRed.copy(alpha = 0.5f),
+            KitchenRed,
+            Color(0xFFC62828)
+        )
+    }
+
+    val estadoTexto = when {
+        promedioMs == null -> "Sin datos"
+        enMeta -> "En meta"
+        else -> "Sobre meta"
+    }
+
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(bgColor)
+            .border(BorderStroke(1.dp, borderColor), RoundedCornerShape(8.dp))
+            .padding(
+                horizontal = if (compact) 10.dp else 12.dp,
+                vertical = if (compact) 6.dp else 7.dp
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f, fill = false)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Schedule,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(if (compact) 15.dp else 17.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Column {
+                Text(
+                    text = "Prom: $promedioTexto",
+                    color = accentColor,
+                    fontSize = if (compact) 12.sp else 13.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Meta: 05:00 • $estadoTexto",
+                    color = labelColor,
+                    fontSize = if (compact) 10.sp else 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }

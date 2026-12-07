@@ -21,6 +21,14 @@ enum class FiltroFechaTipo {
     RANGO_PERSONALIZADO
 }
 
+enum class FiltroHoraTipo(val label: String, val horaInicio: Int?, val horaFin: Int?) {
+    TODO_EL_DIA("Todo el día", null, null),
+    MANANA("Mañana (06-11h)", 6, 11),
+    TARDE("Tarde (12-17h)", 12, 17),
+    NOCHE("Noche (18-23h)", 18, 23),
+    PERSONALIZADO("Por hora", null, null)
+}
+
 class ReportesViewModel(
     val negocioId: String,
     private val reporteRepository: ReporteRepository = RepositoryProvider.reporteRepository
@@ -44,12 +52,37 @@ class ReportesViewModel(
     private val _busquedaOrden = MutableStateFlow("")
     val busquedaOrden: StateFlow<String> = _busquedaOrden.asStateFlow()
 
+    private val _filtroHoraTipo = MutableStateFlow(FiltroHoraTipo.TODO_EL_DIA)
+    val filtroHoraTipo: StateFlow<FiltroHoraTipo> = _filtroHoraTipo.asStateFlow()
+
+    private val _horaInicio = MutableStateFlow<Int?>(null)
+    val horaInicio: StateFlow<Int?> = _horaInicio.asStateFlow()
+
+    private val _horaFin = MutableStateFlow<Int?>(null)
+    val horaFin: StateFlow<Int?> = _horaFin.asStateFlow()
+
     init {
         cargarReporteHoy()
     }
 
     fun actualizarBusqueda(query: String) {
         _busquedaOrden.value = query
+    }
+
+    fun seleccionarFiltroHora(tipo: FiltroHoraTipo) {
+        _filtroHoraTipo.value = tipo
+        if (tipo != FiltroHoraTipo.PERSONALIZADO) {
+            _horaInicio.value = tipo.horaInicio
+            _horaFin.value = tipo.horaFin
+            recargar()
+        }
+    }
+
+    fun aplicarRangoHoraPersonalizado(inicio: Int, fin: Int) {
+        _filtroHoraTipo.value = FiltroHoraTipo.PERSONALIZADO
+        _horaInicio.value = inicio.coerceIn(0, 23)
+        _horaFin.value = fin.coerceIn(0, 23)
+        recargar()
     }
 
     fun cargarReporteHoy() {
@@ -92,16 +125,22 @@ class ReportesViewModel(
     }
 
     fun recargar() {
-        val (inicio, fin) = _rangoFechas.value
-        ejecutarConsulta(inicio, fin)
+        if (_filtroSeleccionado.value == FiltroFechaTipo.HOY) {
+            cargarReporteHoy()
+        } else {
+            val (inicio, fin) = _rangoFechas.value
+            ejecutarConsulta(inicio, fin)
+        }
     }
 
     private fun ejecutarConsulta(inicio: Long, fin: Long) {
         _rangoFechas.value = Pair(inicio, fin)
         _cargando.value = true
         _error.value = null
+        val hInicio = _horaInicio.value
+        val hFin = _horaFin.value
         viewModelScope.launch {
-            val res = reporteRepository.generarReporte(negocioId, inicio, fin)
+            val res = reporteRepository.generarReporte(negocioId, inicio, fin, hInicio, hFin)
             res.onSuccess {
                 _reporte.value = it
             }.onFailure { e ->

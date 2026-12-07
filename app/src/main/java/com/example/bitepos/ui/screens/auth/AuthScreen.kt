@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -228,7 +229,9 @@ fun AuthScreen(
                                 ),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                 shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("btn_role_admin")
                             ) {
                                 Icon(Icons.Default.Store, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -243,7 +246,9 @@ fun AuthScreen(
                                 ),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                 shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("btn_role_cocinero")
                             ) {
                                 Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -261,7 +266,9 @@ fun AuthScreen(
                                 label = { Text("Correo de Administrador") },
                                 leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
                                 colors = authTextFieldColors,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("input_admin_email"),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                             )
@@ -272,7 +279,9 @@ fun AuthScreen(
                                 label = { Text("Contraseña") },
                                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                                 colors = authTextFieldColors,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("input_admin_password"),
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
@@ -282,7 +291,8 @@ fun AuthScreen(
                                 onClick = { viewModel.loginAdmin(adminEmail, adminPassword) },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp),
+                                    .height(48.dp)
+                                    .testTag("btn_login_admin"),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = BurgerOrange,
                                     contentColor = Color.White

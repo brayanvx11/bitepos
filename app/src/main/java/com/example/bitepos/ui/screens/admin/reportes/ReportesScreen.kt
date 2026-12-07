@@ -25,12 +25,16 @@ import androidx.compose.material.icons.filled.LocalAtm
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,18 +45,22 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -62,9 +70,12 @@ import com.example.bitepos.data.model.TipoConsumo
 import com.example.bitepos.ui.components.FolioBadge
 import com.example.bitepos.ui.theme.BurgerOrange
 import com.example.bitepos.ui.theme.KitchenGreen
+import com.example.bitepos.ui.theme.KitchenGreenLight
 import com.example.bitepos.ui.theme.KitchenRed
+import com.example.bitepos.ui.theme.KitchenRedLight
 import com.example.bitepos.ui.theme.TextPrimary
 import com.example.bitepos.util.DateUtils
+import com.example.bitepos.util.OrderMetricsHelper
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
@@ -82,8 +93,16 @@ fun ReportesScreen(
     val filtro by viewModel.filtroSeleccionado.collectAsState()
     val rangoFechas by viewModel.rangoFechas.collectAsState()
     val busquedaOrden by viewModel.busquedaOrden.collectAsState()
+    val filtroHoraTipo by viewModel.filtroHoraTipo.collectAsState()
+    val horaInicio by viewModel.horaInicio.collectAsState()
+    val horaFin by viewModel.horaFin.collectAsState()
 
     var mostrarDatePicker by remember { mutableStateOf(false) }
+    var mostrarHoraDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.recargar()
+    }
 
     val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale("es", "MX")) }
 
@@ -127,6 +146,82 @@ fun ReportesScreen(
                 modifier = Modifier.height(450.dp)
             )
         }
+    }
+
+    if (mostrarHoraDialog) {
+        var tempHoraInicio by remember(horaInicio) { mutableIntStateOf(horaInicio ?: 9) }
+        var tempHoraFin by remember(horaFin) { mutableIntStateOf(horaFin ?: 21) }
+        AlertDialog(
+            onDismissRequest = { mostrarHoraDialog = false },
+            title = { Text("Filtrar por Rango de Horas", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Aplica este horario sobre el periodo de fechas seleccionado.",
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Hora inicio:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(onClick = { tempHoraInicio = (tempHoraInicio + 23) % 24 }) {
+                                Text("-")
+                            }
+                            Text(
+                                text = "%02d:00".format(tempHoraInicio),
+                                fontWeight = FontWeight.Black,
+                                fontSize = 15.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp)
+                            )
+                            OutlinedButton(onClick = { tempHoraInicio = (tempHoraInicio + 1) % 24 }) {
+                                Text("+")
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Hora fin:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(onClick = { tempHoraFin = (tempHoraFin + 23) % 24 }) {
+                                Text("-")
+                            }
+                            Text(
+                                text = "%02d:59".format(tempHoraFin),
+                                fontWeight = FontWeight.Black,
+                                fontSize = 15.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp)
+                            )
+                            OutlinedButton(onClick = { tempHoraFin = (tempHoraFin + 1) % 24 }) {
+                                Text("+")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.aplicarRangoHoraPersonalizado(tempHoraInicio, tempHoraFin)
+                        mostrarHoraDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BurgerOrange)
+                ) {
+                    Text("Aplicar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarHoraDialog = false }) {
+                    Text("Cancelar", color = Color.Gray)
+                }
+            }
+        )
     }
 
     Column(
@@ -207,12 +302,62 @@ fun ReportesScreen(
             )
         }
 
-        // Indicador del rango de fechas activo
+        // Selector de Horario (aplicable a todos los reportes)
+        val chipHoraColors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = Color(0xFF37474F),
+            selectedLabelColor = Color.White,
+            selectedLeadingIconColor = Color.White
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FiltroHoraTipo.entries.forEach { tipoHora ->
+                val labelChip = if (tipoHora == FiltroHoraTipo.PERSONALIZADO &&
+                    filtroHoraTipo == FiltroHoraTipo.PERSONALIZADO &&
+                    horaInicio != null && horaFin != null
+                ) {
+                    "%02d:00 - %02d:59".format(horaInicio, horaFin)
+                } else {
+                    tipoHora.label
+                }
+                FilterChip(
+                    selected = filtroHoraTipo == tipoHora,
+                    onClick = {
+                        if (tipoHora == FiltroHoraTipo.PERSONALIZADO) {
+                            mostrarHoraDialog = true
+                        } else {
+                            viewModel.seleccionarFiltroHora(tipoHora)
+                        }
+                    },
+                    leadingIcon = if (tipoHora == FiltroHoraTipo.PERSONALIZADO) {
+                        {
+                            Icon(
+                                Icons.Default.Schedule,
+                                contentDescription = "Filtrar por hora",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    } else null,
+                    label = { Text(labelChip, fontWeight = FontWeight.Bold, fontSize = 12.sp) },
+                    colors = chipHoraColors
+                )
+            }
+        }
+
+        // Indicador del rango de fechas y horario activo
         val inicioStr = DateUtils.formatFechaCorta(rangoFechas.first)
         val finStr = DateUtils.formatFechaCorta(rangoFechas.second)
         val textoPeriodo = if (inicioStr == finStr) "Periodo: $inicioStr" else "Periodo: $inicioStr - $finStr"
+        val textoHorario = if (horaInicio != null && horaFin != null) {
+            " • Horario: %02d:00 - %02d:59".format(horaInicio, horaFin)
+        } else {
+            " • Todo el día"
+        }
         Text(
-            text = textoPeriodo,
+            text = textoPeriodo + textoHorario,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = Color(0xFF555555),
@@ -327,6 +472,34 @@ fun ReportesScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // --- MÉTRICA DE TIEMPO PROMEDIO VS META (5 MINUTOS) ---
+            val tiempoPromMs = rep.tiempoPromedioMs
+            val enMeta = tiempoPromMs == null || tiempoPromMs <= OrderMetricsHelper.META_TIEMPO_ORDEN_MS
+            val colorTiempoCard = when {
+                tiempoPromMs == null -> Color(0xFF546E7A)
+                enMeta -> KitchenGreen
+                else -> KitchenRed
+            }
+            val subtituloTiempo = when {
+                tiempoPromMs == null -> "Sin órdenes entregadas con registro de tiempo"
+                else -> {
+                    val pct = if (rep.ordenesConTiempoCount > 0) {
+                        (rep.ordenesEnMetaCount * 100) / rep.ordenesConTiempoCount
+                    } else 0
+                    "Meta: 05:00 • ${rep.ordenesEnMetaCount}/${rep.ordenesConTiempoCount} en meta ($pct%)"
+                }
+            }
+            TarjetaMetrica(
+                titulo = "Tiempo Promedio de Órdenes vs Meta (05:00)",
+                valor = tiempoPromMs?.let { DateUtils.formatDuracion(it) } ?: "--:--",
+                subtitulo = subtituloTiempo,
+                icono = Icons.Default.Schedule,
+                colorFondo = colorTiempoCard,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(modifier = Modifier.height(18.dp))
 
@@ -529,12 +702,27 @@ fun ReportesScreen(
                             }
                         }
 
-                        Text(
-                            text = currencyFormat.format(orden.total),
-                            fontWeight = FontWeight.Black,
-                            fontSize = 14.sp,
-                            color = BurgerOrange
-                        )
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = currencyFormat.format(orden.total),
+                                fontWeight = FontWeight.Black,
+                                fontSize = 14.sp,
+                                color = BurgerOrange
+                            )
+                            orden.duracionPreparacionMs?.let { durMs ->
+                                val enMetaOrden = durMs <= OrderMetricsHelper.META_TIEMPO_ORDEN_MS
+                                Text(
+                                    text = "⏱ ${DateUtils.formatDuracion(durMs)}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (enMetaOrden) KitchenGreen else KitchenRed,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(if (enMetaOrden) KitchenGreenLight else KitchenRedLight)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }

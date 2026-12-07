@@ -31,6 +31,7 @@ interface MenuRepository {
 
 interface OrdenRepository {
     fun getOrdenesActivas(negocioId: String): Flow<List<Orden>>
+    fun getOrdenesDelDia(negocioId: String): Flow<List<Orden>>
     fun getProximoFolio(negocioId: String): Flow<Int>
     suspend fun crearOrden(orden: Orden): Result<Orden>
     suspend fun marcarOrdenEntregada(negocioId: String, ordenId: String): Result<Unit>
@@ -39,5 +40,11 @@ interface OrdenRepository {
 }
 
 interface ReporteRepository {
-    suspend fun generarReporte(negocioId: String, fechaInicio: Long, fechaFin: Long): Result<ReporteVentas>
+    suspend fun generarReporte(
+        negocioId: String,
+        fechaInicio: Long,
+        fechaFin: Long,
+        horaInicio: Int? = null,
+        horaFin: Int? = null
+    ): Result<ReporteVentas>
 }

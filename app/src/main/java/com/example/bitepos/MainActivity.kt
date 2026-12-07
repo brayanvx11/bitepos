@@ -9,6 +9,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.example.bitepos.data.repository.RepositoryProvider
 import com.example.bitepos.ui.navigation.AppNavigation
 import com.example.bitepos.ui.theme.BitePOSTheme
@@ -30,7 +32,11 @@ class MainActivity : ComponentActivity() {
             val isOnline by networkMonitor.isConnected.collectAsState()
 
             BitePOSTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics { testTagsAsResourceId = true }
+                ) {
                     AppNavigation(isOnline = isOnline)
                 }
             }

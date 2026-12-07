@@ -12,6 +12,8 @@ import com.example.bitepos.data.model.ReporteVentas
 import com.example.bitepos.data.model.Rol
 import com.example.bitepos.data.model.TipoConsumo
 import com.example.bitepos.data.model.UserSession
+import com.example.bitepos.util.DateUtils
+import com.example.bitepos.util.OrderMetricsHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -296,6 +298,13 @@ class MockRepository : AuthRepository, MenuRepository, OrdenRepository, ReporteR
         }
     }
 
+    override fun getOrdenesDelDia(negocioId: String): Flow<List<Orden>> {
+        return ordenesFlow.map { list ->
+            val inicioDia = DateUtils.getInicioDelDia()
+            list.filter { it.negocioId == negocioId && it.timestampCobro >= inicioDia }
+        }
+    }
+
     override fun getProximoFolio(negocioId: String): Flow<Int> {
         return proximoFolioFlow.asStateFlow()
     }
@@ -318,7 +327,10 @@ class MockRepository : AuthRepository, MenuRepository, OrdenRepository, ReporteR
         val current = ordenesFlow.value.toMutableList()
         val index = current.indexOfFirst { it.negocioId == negocioId && it.id == ordenId }
         if (index >= 0) {
-            current[index] = current[index].copy(estado = EstadoOrden.ENTREGADA)
+            current[index] = current[index].copy(
+                estado = EstadoOrden.ENTREGADA,
+                timestampEntrega = System.currentTimeMillis()
+            )
             ordenesFlow.value = current
             return Result.success(Unit)
         }
@@ -347,45 +359,23 @@ class MockRepository : AuthRepository, MenuRepository, OrdenRepository, ReporteR
     }
 
     // --- REPORTE REPOSITORY ---
-    override suspend fun generarReporte(negocioId: String, fechaInicio: Long, fechaFin: Long): Result<ReporteVentas> {
+    override suspend fun generarReporte(
+        negocioId: String,
+        fechaInicio: Long,
+        fechaFin: Long,
+        horaInicio: Int?,
+        horaFin: Int?
+    ): Result<ReporteVentas> {
         val ordenesPeriodo = ordenesFlow.value.filter {
             it.negocioId == negocioId && it.timestampCobro in fechaInicio..fechaFin
         }
-
-        // RF16, RF17, RF18: Las órdenes canceladas se excluyen totalmente de los totales financieros y conteos de productos
-        val validas = ordenesPeriodo.filter { it.estado == EstadoOrden.ENTREGADA || it.estado == EstadoOrden.ACTIVA }
-        val canceladas = ordenesPeriodo.filter { it.estado == EstadoOrden.CANCELADA }
-
-        val totalVentas = validas.sumOf { it.total }
-        val ventasEfectivo = validas.filter { it.metodoPago == MetodoPago.EFECTIVO }.sumOf { it.total }
-        val ventasTransferencia = validas.filter { it.metodoPago == MetodoPago.TRANSFERENCIA }.sumOf { it.total }
-        val ventasTarjeta = validas.filter { it.metodoPago == MetodoPago.TARJETA }.sumOf { it.total }
-
-        // Conteo por producto usando el snapshot histórico inmutable
-        val conteoProductos = mutableMapOf<String, Int>()
-        for (orden in validas) {
-            for (item in orden.items) {
-                val nombre = item.nombreProductoSnapshot
-                conteoProductos[nombre] = (conteoProductos[nombre] ?: 0) + item.cantidad
-            }
-        }
-
-        val masVendido = conteoProductos.maxByOrNull { it.value }?.toPair()
-        val menosVendido = conteoProductos.minByOrNull { it.value }?.toPair()
-
         return Result.success(
-            ReporteVentas(
+            OrderMetricsHelper.construirReporte(
                 fechaInicio = fechaInicio,
                 fechaFin = fechaFin,
-                totalVentas = totalVentas,
-                totalOrdenes = validas.size,
-                ventasEfectivo = ventasEfectivo,
-                ventasTransferencia = ventasTransferencia,
-                ventasTarjeta = ventasTarjeta,
-                productoMasVendido = masVendido,
-                productoMenosVendido = menosVendido,
-                ordenesValidas = validas,
-                ordenesCanceladas = canceladas
+                horaInicio = horaInicio,
+                horaFin = horaFin,
+                ordenesPeriodo = ordenesPeriodo
             )
         )
     }

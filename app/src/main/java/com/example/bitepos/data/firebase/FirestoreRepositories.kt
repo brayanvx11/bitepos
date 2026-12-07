@@ -16,6 +16,8 @@ import com.example.bitepos.data.repository.AuthRepository
 import com.example.bitepos.data.repository.MenuRepository
 import com.example.bitepos.data.repository.OrdenRepository
 import com.example.bitepos.data.repository.ReporteRepository
+import com.example.bitepos.util.DateUtils
+import com.example.bitepos.util.OrderMetricsHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -402,6 +404,38 @@ class FirestoreOrdenRepository(
         awaitClose { listener?.remove() }
     }
 
+    override fun getOrdenesDelDia(negocioId: String): Flow<List<Orden>> = callbackFlow {
+        if (negocioId.isBlank()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+        val inicioDia = DateUtils.getInicioDelDia()
+        val listener = try {
+            firestore.collection("negocios").document(negocioId)
+                .collection("ordenes")
+                .whereGreaterThanOrEqualTo("timestampCobro", inicioDia)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        android.util.Log.e("FirestoreOrdenRepo", "Error escuchando órdenes del día: ${error.message}", error)
+                        trySend(emptyList())
+                        return@addSnapshotListener
+                    }
+                    val list = try {
+                        snapshot?.documents?.mapNotNull { mapDocumentToOrden(it) } ?: emptyList()
+                    } catch (e: Exception) {
+                        emptyList()
+                    }
+                    trySend(list)
+                }
+        } catch (e: Exception) {
+            android.util.Log.e("FirestoreOrdenRepo", "Error configurando listener del día: ${e.message}", e)
+            trySend(emptyList())
+            null
+        }
+        awaitClose { listener?.remove() }
+    }
+
     override fun getProximoFolio(negocioId: String): Flow<Int> = callbackFlow {
         if (negocioId.isBlank()) {
             trySend(1)
@@ -499,7 +533,12 @@ class FirestoreOrdenRepository(
         return try {
             firestore.collection("negocios").document(negocioId)
                 .collection("ordenes").document(ordenId)
-                .update("estado", EstadoOrden.ENTREGADA.name).await()
+                .update(
+                    mapOf(
+                        "estado" to EstadoOrden.ENTREGADA.name,
+                        "timestampEntrega" to System.currentTimeMillis()
+                    )
+                ).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -551,6 +590,7 @@ class FirestoreOrdenRepository(
             val estadoStr = doc.getString("estado") ?: EstadoOrden.ACTIVA.name
             val estado = runCatching { EstadoOrden.valueOf(estadoStr) }.getOrDefault(EstadoOrden.ACTIVA)
             val timestampCobro = doc.getLong("timestampCobro") ?: 0L
+            val timestampEntrega = doc.getLong("timestampEntrega")
             val motivoCancelacion = doc.getString("motivoCancelacion")
 
             val rawItems = doc.get("items") as? List<*> ?: emptyList<Any>()
@@ -591,6 +631,7 @@ class FirestoreOrdenRepository(
                 metodoPago = metodoPago,
                 estado = estado,
                 timestampCobro = timestampCobro,
+                timestampEntrega = timestampEntrega,
                 motivoCancelacion = motivoCancelacion
             )
         } catch (e: Exception) {
@@ -603,44 +644,23 @@ class FirestoreReporteRepository(
     private val ordenRepository: OrdenRepository
 ) : ReporteRepository {
 
-    override suspend fun generarReporte(negocioId: String, fechaInicio: Long, fechaFin: Long): Result<ReporteVentas> {
+    override suspend fun generarReporte(
+        negocioId: String,
+        fechaInicio: Long,
+        fechaFin: Long,
+        horaInicio: Int?,
+        horaFin: Int?
+    ): Result<ReporteVentas> {
         return try {
             val ordenesResult = ordenRepository.getOrdenesHistoricas(negocioId, fechaInicio, fechaFin)
             val ordenes = ordenesResult.getOrThrow()
-
-            // RF16, RF17, RF18: Las canceladas no suman a ventas ni a productos
-            val validas = ordenes.filter { it.estado == EstadoOrden.ENTREGADA || it.estado == EstadoOrden.ACTIVA }
-            val canceladas = ordenes.filter { it.estado == EstadoOrden.CANCELADA }
-
-            val totalVentas = validas.sumOf { it.total }
-            val ventasEfectivo = validas.filter { it.metodoPago == MetodoPago.EFECTIVO }.sumOf { it.total }
-            val ventasTransferencia = validas.filter { it.metodoPago == MetodoPago.TRANSFERENCIA }.sumOf { it.total }
-            val ventasTarjeta = validas.filter { it.metodoPago == MetodoPago.TARJETA }.sumOf { it.total }
-
-            val conteoProductos = mutableMapOf<String, Int>()
-            for (orden in validas) {
-                for (item in orden.items) {
-                    val nombre = item.nombreProductoSnapshot
-                    conteoProductos[nombre] = (conteoProductos[nombre] ?: 0) + item.cantidad
-                }
-            }
-
-            val masVendido = conteoProductos.maxByOrNull { it.value }?.toPair()
-            val menosVendido = conteoProductos.minByOrNull { it.value }?.toPair()
-
             Result.success(
-                ReporteVentas(
+                OrderMetricsHelper.construirReporte(
                     fechaInicio = fechaInicio,
                     fechaFin = fechaFin,
-                    totalVentas = totalVentas,
-                    totalOrdenes = validas.size,
-                    ventasEfectivo = ventasEfectivo,
-                    ventasTransferencia = ventasTransferencia,
-                    ventasTarjeta = ventasTarjeta,
-                    productoMasVendido = masVendido,
-                    productoMenosVendido = menosVendido,
-                    ordenesValidas = validas,
-                    ordenesCanceladas = canceladas
+                    horaInicio = horaInicio,
+                    horaFin = horaFin,
+                    ordenesPeriodo = ordenes
                 )
             )
         } catch (e: Exception) {

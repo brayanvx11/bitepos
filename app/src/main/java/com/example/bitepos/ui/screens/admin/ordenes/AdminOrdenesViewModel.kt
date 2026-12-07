@@ -25,6 +25,13 @@ class AdminOrdenesViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val ordenesDelDia: StateFlow<List<Orden>> = ordenRepository.getOrdenesDelDia(negocioId)
+        .catch { e ->
+            android.util.Log.e("AdminOrdenesVM", "Error en órdenes del día: ${e.message}", e)
+            emit(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _ordenPorCancelar = MutableStateFlow<Orden?>(null)
     val ordenPorCancelar: StateFlow<Orden?> = _ordenPorCancelar.asStateFlow()
 

@@ -3,7 +3,10 @@ package com.example.bitepos.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.example.bitepos.data.model.EstadoOrden
+import com.example.bitepos.data.model.MetodoPago
 import com.example.bitepos.data.model.Orden
+import com.example.bitepos.data.model.ReporteVentas
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -54,6 +57,113 @@ object DateUtils {
     fun minutosTranscurridos(timestampInicio: Long, timestampActual: Long = System.currentTimeMillis()): Long {
         val diffMs = (timestampActual - timestampInicio).coerceAtLeast(0)
         return diffMs / (1000 * 60)
+    }
+
+    fun formatDuracion(duracionMs: Long): String {
+        val safeMs = duracionMs.coerceAtLeast(0L)
+        val segundos = (safeMs / 1000) % 60
+        val minutos = safeMs / (1000 * 60)
+        return String.format(Locale.US, "%02d:%02d", minutos, segundos)
+    }
+
+    fun getHoraDelDia(timestamp: Long): Int {
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = timestamp
+        return cal.get(Calendar.HOUR_OF_DAY)
+    }
+}
+
+object OrderMetricsHelper {
+    const val META_TIEMPO_ORDEN_MS: Long = 5L * 60L * 1000L
+
+    /**
+     * Calcula el tiempo promedio actual (ms) considerando órdenes entregadas con timestampEntrega
+     * y órdenes activas en curso hasta [ahoraMs]. Excluye órdenes canceladas.
+     */
+    fun calcularTiempoPromedioActualMs(
+        ordenes: List<Orden>,
+        ahoraMs: Long = System.currentTimeMillis()
+    ): Long? {
+        val duraciones = ordenes.mapNotNull { orden ->
+            when (orden.estado) {
+                EstadoOrden.ENTREGADA -> orden.duracionPreparacionMs
+                EstadoOrden.ACTIVA -> (ahoraMs - orden.timestampCobro).coerceAtLeast(0L)
+                EstadoOrden.CANCELADA -> null
+            }
+        }
+        if (duraciones.isEmpty()) return null
+        return duraciones.sum() / duraciones.size
+    }
+
+    fun filtrarPorHora(ordenes: List<Orden>, horaInicio: Int?, horaFin: Int?): List<Orden> {
+        if (horaInicio == null || horaFin == null) return ordenes
+        return ordenes.filter { orden ->
+            val hora = DateUtils.getHoraDelDia(orden.timestampCobro)
+            if (horaInicio <= horaFin) {
+                hora in horaInicio..horaFin
+            } else {
+                hora >= horaInicio || hora <= horaFin
+            }
+        }
+    }
+
+    fun construirReporte(
+        fechaInicio: Long,
+        fechaFin: Long,
+        horaInicio: Int?,
+        horaFin: Int?,
+        ordenesPeriodo: List<Orden>
+    ): ReporteVentas {
+        val ordenesFiltradas = filtrarPorHora(ordenesPeriodo, horaInicio, horaFin)
+        val validas = ordenesFiltradas.filter {
+            it.estado == EstadoOrden.ENTREGADA || it.estado == EstadoOrden.ACTIVA
+        }
+        val canceladas = ordenesFiltradas.filter { it.estado == EstadoOrden.CANCELADA }
+
+        val totalVentas = validas.sumOf { it.total }
+        val ventasEfectivo = validas.filter { it.metodoPago == MetodoPago.EFECTIVO }.sumOf { it.total }
+        val ventasTransferencia = validas.filter { it.metodoPago == MetodoPago.TRANSFERENCIA }.sumOf { it.total }
+        val ventasTarjeta = validas.filter { it.metodoPago == MetodoPago.TARJETA }.sumOf { it.total }
+
+        val duracionesEntregadas = validas
+            .filter { it.estado == EstadoOrden.ENTREGADA }
+            .mapNotNull { it.duracionPreparacionMs }
+        val tiempoPromedioMs = if (duracionesEntregadas.isNotEmpty()) {
+            duracionesEntregadas.sum() / duracionesEntregadas.size
+        } else {
+            null
+        }
+        val ordenesEnMetaCount = duracionesEntregadas.count { it <= META_TIEMPO_ORDEN_MS }
+
+        val conteoProductos = mutableMapOf<String, Int>()
+        for (orden in validas) {
+            for (item in orden.items) {
+                val nombre = item.nombreProductoSnapshot
+                conteoProductos[nombre] = (conteoProductos[nombre] ?: 0) + item.cantidad
+            }
+        }
+
+        val masVendido = conteoProductos.maxByOrNull { it.value }?.toPair()
+        val menosVendido = conteoProductos.minByOrNull { it.value }?.toPair()
+
+        return ReporteVentas(
+            fechaInicio = fechaInicio,
+            fechaFin = fechaFin,
+            horaInicio = horaInicio,
+            horaFin = horaFin,
+            totalVentas = totalVentas,
+            totalOrdenes = validas.size,
+            ventasEfectivo = ventasEfectivo,
+            ventasTransferencia = ventasTransferencia,
+            ventasTarjeta = ventasTarjeta,
+            tiempoPromedioMs = tiempoPromedioMs,
+            ordenesConTiempoCount = duracionesEntregadas.size,
+            ordenesEnMetaCount = ordenesEnMetaCount,
+            productoMasVendido = masVendido,
+            productoMenosVendido = menosVendido,
+            ordenesValidas = validas,
+            ordenesCanceladas = canceladas
+        )
     }
 }
 

@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -176,7 +177,10 @@ fun AdminContainer(
                         }
                     },
                     actions = {
-                        IconButton(onClick = onCerrarSesion) {
+                        IconButton(
+                            onClick = onCerrarSesion,
+                            modifier = Modifier.testTag("btn_logout")
+                        ) {
                             Icon(Icons.Default.ExitToApp, contentDescription = "Cerrar Sesión", tint = Color.White)
                         }
                     },
